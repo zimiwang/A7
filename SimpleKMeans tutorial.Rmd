@@ -1,0 +1,334 @@
+---
+title: "SimpleKMeans (Kmeans clustering) tutorial"
+author: "Matt Pecsok"
+date: "OCtober 2023"
+output: 
+  html_document:
+    number_sections: yes
+    toc: yes
+    fig_width: 15
+    fig_height: 10
+editor_options: 
+  chunk_output_type: inline
+---
+# Overview
+
+This tutorial demonstrates R code for SimpleKMeans (in RWeka) for clustering based on categorical as well as numeric variables.
+
+See SimpleKMeans documentation and parameter settings at  
+http://weka.sourceforge.net/doc.dev/weka/clusterers/SimpleKMeans.html
+
+
+# SimpleKKmeans options
+
+This tutorial will use the following options:
+
+ -N <num>  Number of clusters. (default 2).
+
+ -init   Initialization method to use.
+  0 = random, 1 = k-means++. (default = 0)
+ 
+ -V  Display std. deviations for centroids.
+ 
+ -A <classname and options>  Distance function to use. (default: "weka.core.EuclideanDistance")
+
+ SimpleKMeans automatically transforms categorical variables and standardizes numerical variables.
+
+
+Clustering Iris data using N=3, init, V and A options. Examine attribute characteristics in each clusters. Use clusters to predict classes.
+
+```{r set up and import data for Part II and Part III}
+
+# Load the following packages. Install them first if necessary.
+library(knitr)
+library(RWeka)
+library(rpart)
+library(rpart.plot)
+library(tictoc) 
+library(tidyverse)
+tic()
+
+# import data
+titanic <- read.csv(file = "titanic_cleaned.csv", stringsAsFactors = FALSE)
+
+titanic$Survived <- factor(titanic$Survived)
+titanic$Sex <- factor(titanic$Sex)
+titanic$Pclass <- factor(titanic$Pclass)
+titanic$Cabin <- NULL
+titanic$Embarked <- factor(titanic$Embarked)
+```
+
+```{r str}
+str(titanic)
+```
+
+```{r summary}
+summary(titanic)
+```
+
+
+
+# Titanic via KMeans
+    
+# Evaluating the impact of categorical attributes.
+
+
+```{r evaluating the impact of categorical attributes on cluster output}
+
+# init = 0 : random initialization of cluster centroids.
+
+#k (aka N)  = 2
+
+nClusters <- 2
+
+# SimpleKmeans with random initial cluster assignment
+titanic_cluster_df <- titanic %>% select(Sex)
+titanic_kmeans <- SimpleKMeans(titanic_cluster_df, Weka_control(N=nClusters, init = 0, V=TRUE))
+titanic_kmeans
+
+## Sex Age
+titanic_cluster_df <- titanic %>% select(Sex,Age)
+titanic_kmeans <- SimpleKMeans(titanic_cluster_df, Weka_control(N=nClusters, init = 0, V=TRUE))
+titanic_kmeans
+
+## Sex Age Fare
+titanic_cluster_df <- titanic %>% select(Sex,Age,Fare)
+titanic_kmeans <- SimpleKMeans(titanic_cluster_df, Weka_control(N=nClusters, init = 0, V=TRUE))
+titanic_kmeans
+
+titanic_cluster_df$cluster <- factor(predict(titanic_kmeans,titanic_cluster_df))
+ggplot(data=titanic_cluster_df) + 
+  geom_point(aes(x=Age,y=Fare,color=cluster,alpha=0.03)) +
+  theme_light() +
+  ggtitle("Sex,Age,Fare")
+
+## Sex Age Fare Parch
+titanic_cluster_df <- titanic %>% select(Sex,Age,Fare,Parch)
+titanic_kmeans <- SimpleKMeans(titanic_cluster_df, Weka_control(N=nClusters, init = 0, V=TRUE))
+
+titanic_cluster_df$cluster <- factor(predict(titanic_kmeans,titanic_cluster_df))
+ggplot(data=titanic_cluster_df) + 
+  geom_point(aes(x=Age,y=Fare,color=cluster,alpha=0.03)) +
+  theme_light() +
+  ggtitle("Sex,Age,Fare,Parch")
+
+## Sex Age SibSp
+titanic_cluster_df <- titanic %>% select(Sex,Age,Fare,Parch,SibSp)
+titanic_kmeans <- SimpleKMeans(titanic_cluster_df, Weka_control(N=nClusters, V=TRUE))
+titanic_kmeans
+
+titanic_cluster_df$cluster <- factor(predict(titanic_kmeans,titanic_cluster_df))
+ggplot(data=titanic_cluster_df) + 
+  geom_point(aes(x=Age,y=Fare,color=cluster,alpha=0.03)) +
+  theme_light() +
+  ggtitle("Sex,Age,Fare,ParchSibSp")
+
+
+
+```
+
+
+
+
+```{r evaluating the impact of solely numeric attributes on cluster output}
+
+# Set number of clusters to 2 to see if clusters closely correspond to the Survived and the non-Survived classes.
+
+# SimpleKMeans automatically transform categorical variables
+
+nClusters <- 2
+
+
+
+titanic_cluster_df <- titanic %>% select(Age)
+titanic_kmeans <- SimpleKMeans(titanic_cluster_df, Weka_control(N=nClusters, init = 0, V=TRUE))
+titanic_kmeans
+
+# Age,Fare
+titanic_cluster_df <- titanic %>% select(Age,Fare)
+titanic_kmeans <- SimpleKMeans(titanic_cluster_df, Weka_control(N=nClusters, init = 0, V=TRUE))
+titanic_kmeans
+
+titanic_cluster_df$cluster <- factor(predict(titanic_kmeans,titanic_cluster_df))
+ggplot(data=titanic_cluster_df) + 
+  geom_point(aes(x=Age,y=Fare,color=cluster,alpha=0.03)) +
+  theme_light() +
+  ggtitle("Age,Fare")
+
+# Age,Fare,Parch
+
+titanic_cluster_df <- titanic %>% select(Age,Fare,Parch)
+titanic_kmeans <- SimpleKMeans(titanic_cluster_df, Weka_control(N=nClusters, init = 0, V=TRUE))
+titanic_kmeans
+
+titanic_cluster_df$cluster <- factor(predict(titanic_kmeans,titanic_cluster_df))
+ggplot(data=titanic_cluster_df) + 
+  geom_point(aes(x=Age,y=Fare,color=cluster,alpha=0.03)) +
+  theme_light() +
+  ggtitle("Age,Fare,Parch")
+
+# Age,Fare,Parch,SibSp
+titanic_cluster_df <- titanic %>% select(Age,Fare,Parch,SibSp)
+titanic_kmeans <- SimpleKMeans(titanic_cluster_df, Weka_control(N=nClusters, init = 0, V=TRUE))
+titanic_kmeans
+
+titanic_cluster_df$cluster <- factor(predict(titanic_kmeans,titanic_cluster_df))
+ggplot(data=titanic_cluster_df) + 
+  geom_point(aes(x=Age,y=Fare,color=cluster,alpha=0.03)) +
+  theme_light() +
+  ggtitle("Age,Fare,Parch,SibSp")
+
+ggplot(data=titanic_cluster_df) + 
+  geom_point(aes(x=Age,y=SibSp,color=cluster,alpha=0.03)) +
+  theme_light() +
+  ggtitle("Age,Fare,Parch,SibSp")
+
+
+ggplot(data=titanic_cluster_df) + 
+  geom_jitter(aes(x=Parch,y=SibSp,color=cluster,alpha=0.03)) +
+  theme_light() +
+  ggtitle("Age,Fare,Parch,SibSp")
+
+```
+
+# Various values of K on numeric attributes
+
+```{r}
+titanic_cluster_df <- titanic %>% select(Age,Fare,Parch,SibSp)
+titanic_kmeans <- SimpleKMeans(titanic_cluster_df, Weka_control(N=1, init = 0, V=TRUE))
+titanic_kmeans
+
+titanic_cluster_df$cluster <- factor(predict(titanic_kmeans,titanic_cluster_df))
+
+
+ggplot(data=titanic_cluster_df) + 
+  geom_point(aes(x=Age,y=Fare,color=cluster,alpha=0.03)) +
+  theme_light() 
+
+
+ggplot(data=titanic_cluster_df) + 
+  geom_point(aes(x=Parch,y=Fare,color=cluster,alpha=0.03)) +
+  theme_light() 
+
+
+ggplot(data=titanic_cluster_df) + 
+  geom_point(aes(x=SibSp,y=Fare,color=cluster,alpha=0.03)) +
+  theme_light() 
+```
+```{r}
+titanic_cluster_df <- titanic %>% select(Age,Fare,Parch,SibSp)
+titanic_kmeans <- SimpleKMeans(titanic_cluster_df, Weka_control(N=2, init = 0, V=TRUE))
+titanic_kmeans
+
+titanic_cluster_df$cluster <- factor(predict(titanic_kmeans,titanic_cluster_df))
+
+
+ggplot(data=titanic_cluster_df) + 
+  geom_point(aes(x=Age,y=Fare,color=cluster,alpha=0.03)) +
+  theme_light() 
+
+
+ggplot(data=titanic_cluster_df) + 
+  geom_point(aes(x=Parch,y=Fare,color=cluster,alpha=0.03)) +
+  theme_light() 
+
+
+ggplot(data=titanic_cluster_df) + 
+  geom_point(aes(x=SibSp,y=Fare,color=cluster,alpha=0.03)) +
+  theme_light() 
+```
+
+
+
+```{r}
+titanic_cluster_df <- titanic %>% select(Age,Fare,Parch,SibSp)
+titanic_kmeans <- SimpleKMeans(titanic_cluster_df, Weka_control(N=3, init = 0, V=TRUE))
+titanic_kmeans
+
+titanic_cluster_df$cluster <- factor(predict(titanic_kmeans,titanic_cluster_df))
+
+
+ggplot(data=titanic_cluster_df) + 
+  geom_point(aes(x=Age,y=Fare,color=cluster,alpha=0.03)) +
+  theme_light() 
+
+
+ggplot(data=titanic_cluster_df) + 
+  geom_point(aes(x=Parch,y=Fare,color=cluster,alpha=0.03)) +
+  theme_light() 
+
+
+ggplot(data=titanic_cluster_df) + 
+  geom_point(aes(x=SibSp,y=Fare,color=cluster,alpha=0.03)) +
+  theme_light() 
+```
+
+```{r}
+titanic_cluster_df <- titanic %>% select(Age,Fare,Parch,SibSp)
+titanic_kmeans <- SimpleKMeans(titanic_cluster_df, Weka_control(N=15, init = 0, V=TRUE))
+titanic_kmeans
+
+titanic_cluster_df$cluster <- factor(predict(titanic_kmeans,titanic_cluster_df))
+
+
+ggplot(data=titanic_cluster_df) + 
+  geom_point(aes(x=Age,y=Fare,color=cluster,alpha=0.03)) +
+  theme_light() 
+
+
+ggplot(data=titanic_cluster_df) + 
+  geom_point(aes(x=Parch,y=Fare,color=cluster,alpha=0.03)) +
+  theme_light() 
+
+
+ggplot(data=titanic_cluster_df) + 
+  geom_point(aes(x=SibSp,y=Fare,color=cluster,alpha=0.03)) +
+  theme_light() 
+```
+```{r}
+titanic_cluster_df <- titanic %>% select(Age,Fare,Parch,SibSp)
+titanic_kmeans <- SimpleKMeans(titanic_cluster_df, Weka_control(N=30, init = 0, V=TRUE))
+titanic_kmeans
+
+titanic_cluster_df$cluster <- factor(predict(titanic_kmeans,titanic_cluster_df))
+
+
+
+```
+```{r}
+titanic_cluster_df <- titanic %>% select(Age,Fare,Parch,SibSp)
+titanic_kmeans <- SimpleKMeans(titanic_cluster_df, Weka_control(N=60, init = 0, V=TRUE))
+titanic_kmeans
+
+titanic_cluster_df$cluster <- factor(predict(titanic_kmeans,titanic_cluster_df))
+
+
+
+```
+
+```{r}
+titanic_cluster_df <- titanic %>% select(Age,Fare,Parch,SibSp)
+titanic_kmeans <- SimpleKMeans(titanic_cluster_df, Weka_control(N=714, init = 0, V=TRUE))
+titanic_kmeans
+
+titanic_cluster_df$cluster <- factor(predict(titanic_kmeans,titanic_cluster_df))
+
+
+
+```
+
+
+```{r}
+elbow <- data.frame(k=c(1,2,6,15,30,60,714),icsse=c(70.44,48.46,21.75,15.34,5.8,3.8,0))
+
+
+
+ggplot(elbow, aes(x = k, y = icsse)) +
+  geom_point() +  # Add points
+  geom_line() + 
+  geom_text(aes(label = sprintf("(%s, %s)", k, icsse)), nudge_x = 50, nudge_y = 0.5) +  # Add text labels
+  labs(x = "k", y = "icsse") +  # Label axes
+  ggtitle("Scatterplot of k vs icsse with Values") +
+  theme_minimal()
+```
+
